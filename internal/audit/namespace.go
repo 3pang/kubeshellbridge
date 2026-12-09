@@ -1,10 +1,14 @@
+// Package audit 从命令文本中解析命名空间。
+// 本包不执行命令，也不访问审计库。
 package audit
 
 import "strings"
 
-// CommandNamespace decides which namespace a kubectl or helm command targets,
-// and whether a successful `kubectl config set-context --current` should
-// change the shell's current namespace afterwards.
+// CommandNamespace 返回本条命令要记录的命名空间，以及下一条命令应使用的当前命名空间。
+// current 为空时按 default 处理。
+// 只识别 kubectl 和 helm。-- 之后的参数不参与解析。
+// 命令带 -A 且没有具体命名空间时，recorded 为 *。
+// 只有 kubectl config set-context --current --namespace=... 会改变 next。
 func CommandNamespace(current, command string) (recorded, next string) {
 	if strings.TrimSpace(current) == "" {
 		current = "default"
@@ -65,8 +69,8 @@ func CommandNamespace(current, command string) (recorded, next string) {
 	return recorded, next
 }
 
-// Tokenize splits a shell command enough to read flags. It understands
-// single quotes, double quotes, and backslash escapes.
+// Tokenize 按空白拆分命令，并识别单引号、双引号和反斜杠转义。
+// 结果只用于读取参数，不用于执行命令。
 func Tokenize(s string) []string {
 	var toks []string
 	var b strings.Builder

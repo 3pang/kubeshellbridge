@@ -2,8 +2,9 @@ package terminal
 
 import "strings"
 
-// ShellEnv builds the environment for the interactive shell. Bootstrap
-// credentials stay in the gateway process and are not copied into the shell.
+// ShellEnv 组装 bash 的环境变量。
+// 会去掉 ADMIN_USERNAME 和 ADMIN_PASSWORD，避免口令进入会话。
+// 集群内的 Kubernetes 环境变量会保留，供 kubectl 使用 ServiceAccount。
 func ShellEnv(parent []string, home, cluster string) []string {
 	drop := map[string]struct{}{
 		"ADMIN_PASSWORD": {},

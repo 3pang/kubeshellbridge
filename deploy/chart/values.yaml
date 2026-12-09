@@ -5,8 +5,8 @@
 replicaCount: 1
 
 image:
-  repository: kubeshellgate
-  tag: latest
+  repository: 10.10.112.39:30080/library/kubeshellgate
+  tag: 1.0.0
   pullPolicy: IfNotPresent
 
 clusterName: in-cluster
@@ -17,14 +17,17 @@ cookieSecure: false
 
 admin:
   username: admin
-  password: changeme
+  password: Dbnd#2018
 
 persistence:
-  size: 10Gi
-  storageClass: ""
+  size: 1Gi
+  storageClass: "cnmp-dev4-sc"
 
 service:
+  type: NodePort
   port: 80
+  # 留空时，集群在 30000–32767 中分配。填写该范围内的端口则固定节点端口。
+  nodePort: ""
 
 ingress:
   enabled: false
@@ -39,4 +42,5 @@ resources:
     cpu: 100m
     memory: 128Mi
   limits:
+    cpu: 1000m
     memory: 1Gi

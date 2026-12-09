@@ -40,6 +40,8 @@ func (w *wsWriter) ping() error {
 	return w.conn.WriteMessage(websocket.PingMessage, nil)
 }
 
+// handleTerminal 把已登录的 HTTP 连接升级为网页终端。
+// 二进制帧是键盘输入。文本帧只接受 {"type":"resize","cols":列数,"rows":行数}。
 func (s *Server) handleTerminal(w http.ResponseWriter, r *http.Request) {
 	user, ok := s.currentUser(w, r)
 	if !ok {
@@ -91,6 +93,7 @@ func (s *Server) handleTerminal(w http.ResponseWriter, r *http.Request) {
 	var auditMu sync.Mutex
 
 	var once sync.Once
+	// finish 关闭 PTY、补写未结束的命令，并向浏览器发送结束原因。多次调用只生效一次。
 	finish := func(reason string) {
 		once.Do(func() {
 			if reason == "" {

@@ -1,3 +1,7 @@
+// 网页入口。
+// boot 先请求 /api/me。未登录时显示登录表单，已登录时显示终端和审计。
+// 终端连接 /api/terminal。二进制帧是键盘输入，文本帧是窗口尺寸。
+// 审计数据来自 /api/audit/commands 和 /api/audit/sessions。
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
@@ -213,6 +217,7 @@ function sendResize() {
   ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
 }
 
+// connect 建立终端 WebSocket。服务端的 exit 文本帧表示会话已经结束。
 function connect() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
   exitSeen = false;
@@ -293,6 +298,7 @@ function setAuditMode(mode) {
   loadAudit(true);
 }
 
+// loadAudit 拉取当前页的命令或会话。reset 为 true 时从最新一条开始。
 async function loadAudit(reset) {
   if (reset) auditOffset = 0;
   const table = document.getElementById("audit-table");

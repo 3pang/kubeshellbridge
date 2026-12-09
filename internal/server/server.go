@@ -1,3 +1,4 @@
+// Package server 提供 HTTP 接口和网页终端的 WebSocket。
 package server
 
 import (
@@ -22,6 +23,7 @@ import (
 	"kubeshellgate/web"
 )
 
+// Server 处理登录、审计查询、静态网页和终端连接。
 type Server struct {
 	cfg      config.Config
 	store    *store.Store
@@ -34,6 +36,7 @@ type Server struct {
 	static  http.Handler
 }
 
+// New 创建 HTTP 服务。审计库由调用方打开并传入。
 func New(cfg config.Config, st *store.Store) *Server {
 	s := &Server{
 		cfg:     cfg,
@@ -56,6 +59,7 @@ func New(cfg config.Config, st *store.Store) *Server {
 	return s
 }
 
+// Handler 返回带安全响应头的 HTTP 处理器。
 func (s *Server) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -66,6 +70,7 @@ func (s *Server) Handler() http.Handler {
 	})
 }
 
+// CloseSessions 结束全部正在运行的终端会话。reason 写入审计库的结束原因。
 func (s *Server) CloseSessions(reason string) {
 	s.mu.Lock()
 	fns := make([]func(string), 0, len(s.closers))
@@ -156,6 +161,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// currentUser 从 cookie 读取管理员。未登录时写入 401 并返回 false。
 func (s *Server) currentUser(w http.ResponseWriter, r *http.Request) (store.User, bool) {
 	c, err := r.Cookie(auth.CookieName())
 	if err != nil || c.Value == "" {
@@ -182,6 +188,8 @@ func (s *Server) setCookie(w http.ResponseWriter, token string) {
 	})
 }
 
+// checkOrigin 限制 WebSocket 的来源，降低跨站劫持连接的可能。
+// 浏览器没有带 Origin 时允许连接。
 func (s *Server) checkOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
@@ -243,6 +251,7 @@ func userHome(dataDir, username string) string {
 	return filepath.Join(dataDir, "home", sanitizeUser(username))
 }
 
+// sanitizeUser 把用户名变成可作目录名的字符串，避免路径跳出主目录。
 func sanitizeUser(username string) string {
 	var b strings.Builder
 	for _, r := range username {
@@ -260,6 +269,7 @@ func sanitizeUser(username string) string {
 	return b.String()
 }
 
+// reasonText 把会话结束原因转成显示在终端中的句子。
 func reasonText(reason string) string {
 	switch reason {
 	case "idle":

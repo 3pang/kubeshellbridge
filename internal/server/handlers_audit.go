@@ -7,6 +7,7 @@ import (
 	"kubeshellgate/internal/store"
 )
 
+// handleListCommands 按用户、命名空间和命令文本查询审计命令。
 func (s *Server) handleListCommands(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.currentUser(w, r); !ok {
 		return
@@ -29,6 +30,7 @@ func (s *Server) handleListCommands(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"commands": list, "has_more": more})
 }
 
+// handleListSessions 返回终端会话列表。
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.currentUser(w, r); !ok {
 		return
@@ -45,6 +47,7 @@ func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"sessions": list, "has_more": more})
 }
 
+// handleCommandOutput 返回一条命令的输出。查询参数 max 限制本次返回的字节数。
 func (s *Server) handleCommandOutput(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.currentUser(w, r); !ok {
 		return
@@ -66,6 +69,7 @@ func (s *Server) handleCommandOutput(w http.ResponseWriter, r *http.Request) {
 	s.streamOutput(w, r, &id, "")
 }
 
+// handleSessionOutput 返回一次会话的全部输出，包括命令之间的提示符。
 func (s *Server) handleSessionOutput(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.currentUser(w, r); !ok {
 		return
@@ -83,6 +87,8 @@ func (s *Server) handleSessionOutput(w http.ResponseWriter, r *http.Request) {
 	s.streamOutput(w, r, nil, id)
 }
 
+// streamOutput 以纯文本写出审计输出。
+// 响应头 X-Output-Bytes 是完整字节数。设置 max 且内容更长时，X-Output-Truncated 为 1。
 func (s *Server) streamOutput(w http.ResponseWriter, r *http.Request, commandID *int64, sessionID string) {
 	total, err := s.store.OutputSize(r.Context(), commandID, sessionID)
 	if err != nil {

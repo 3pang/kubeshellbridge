@@ -8,22 +8,22 @@ import (
 	"kubeshellgate/internal/store"
 )
 
-// Recorder turns parser pieces into audit rows and the bytes that should be
-// sent to the browser.
+// Recorder 把解析结果写成审计记录，并收集应发给浏览器的字节。
 type Recorder struct {
 	Store     *store.Store
 	SessionID string
 	UserID    int64
 	Username  string
 	Cluster   string
-	Namespace string
+	Namespace string // 当前命名空间。成功的 set-context --current 会更新它
 
 	open    bool
 	openID  int64
-	pending string
-	stashed string
+	pending string // 本条命令已经收到的文本
+	stashed string // 命令开始标记尚未到达时暂存的命令文本
 }
 
+// Apply 按顺序处理分段。返回值是要发给浏览器的字节，其中不含命令标记。
 func (r *Recorder) Apply(ctx context.Context, pieces []Piece) ([]byte, error) {
 	var client []byte
 	for _, piece := range pieces {
@@ -58,6 +58,7 @@ func (r *Recorder) Apply(ctx context.Context, pieces []Piece) ([]byte, error) {
 	return client, nil
 }
 
+// start 打开一条审计命令。上一条尚未结束时先关闭它，且不填写退出码。
 func (r *Recorder) start(ctx context.Context, command string) error {
 	if r.open {
 		if err := r.Store.CloseCommand(ctx, r.openID, r.pending, r.Namespace, nil); err != nil {
@@ -84,6 +85,7 @@ func (r *Recorder) start(ctx context.Context, command string) error {
 	return nil
 }
 
+// noteText 记录命令文本。命令尚未开始时先暂存。已有更长文本时不改短。
 func (r *Recorder) noteText(ctx context.Context, command string) error {
 	command = strings.TrimRight(command, "\r\n")
 	if command == "" || IsBookkeeping(command) {
@@ -106,6 +108,7 @@ func (r *Recorder) noteText(ctx context.Context, command string) error {
 	return nil
 }
 
+// finish 结束当前命令。退出码为 0 时，才把 next 命名空间记为当前命名空间。
 func (r *Recorder) finish(ctx context.Context, piece Piece) error {
 	if !r.open {
 		r.stashed = ""
@@ -136,7 +139,7 @@ func (r *Recorder) finish(ctx context.Context, piece Piece) error {
 	return nil
 }
 
-// IsBookkeeping reports shell-integration commands that must not become audit rows.
+// IsBookkeeping 报告该文本是 bash 集成脚本自己的命令。这类文本不能成为审计记录。
 func IsBookkeeping(cmd string) bool {
 	s := strings.TrimSpace(cmd)
 	if strings.HasPrefix(s, "ksg_") || strings.HasPrefix(s, "KSG_") {

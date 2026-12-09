@@ -1,3 +1,6 @@
+// Package terminal 管理交互终端。
+// Linux 上本包分配 PTY 并启动 bash。其他系统上 Supported 返回 false。
+// Parser 从 PTY 输出中拆出命令标记。Recorder 把标记写入审计库。
 package terminal
 
 import (
@@ -6,36 +9,39 @@ import (
 	"strconv"
 )
 
+// PieceKind 是 PTY 字节流中的一段内容的类型。
 type PieceKind int
 
 const (
-	PieceData PieceKind = iota
-	PieceCommandStart
-	PieceCommandText
-	PieceCommandEnd
+	PieceData         PieceKind = iota // 发给浏览器并写入审计库的终端字节
+	PieceCommandStart                  // 命令开始，对应标记 7633;C
+	PieceCommandText                   // 命令文本，对应标记 7633;T
+	PieceCommandEnd                    // 命令结束，对应标记 7633;D
 )
 
-// Piece is one ordered event from the PTY stream. Command markers are removed
-// from Data so the browser never sees them.
+// Piece 是按时间顺序切出的一段 PTY 内容。
+// 命令标记不会放进 Data，因此浏览器看不到这些标记。
 type Piece struct {
 	Kind     PieceKind
-	Data     []byte
-	Command  string
-	ExitCode int
+	Data     []byte // Kind 为 PieceData 时的终端字节
+	Command  string // 解码后的命令文本
+	ExitCode int    // 命令退出码。仅 HasExit 为 true 时有效
 	HasExit  bool
 }
 
-// Parser splits private OSC 7633 shell-integration markers out of a PTY byte stream.
+// Parser 从 PTY 字节流中识别私有标记 OSC 7633。
+// 标记可以被拆在多次 Push 之间。
 type Parser struct {
-	state int // 0 normal, 1 ESC, 2 OSC, 3 OSC-ESC
+	state int // 0 普通字节，1 已读到 ESC，2 正在读取 OSC，3 OSC 中又读到 ESC
 	osc   []byte
 }
 
+// NewParser 返回一个空的解析器。
 func NewParser() *Parser { return &Parser{} }
 
 const maxOSC = 2 << 20
 
-// Push consumes the next PTY chunk. Sequences may span calls.
+// Push 消费下一块 PTY 输出，并按出现顺序返回分段。
 func (p *Parser) Push(in []byte) []Piece {
 	var pieces []Piece
 	var data []byte
@@ -116,6 +122,8 @@ func (p *Parser) Push(in []byte) []Piece {
 	return pieces
 }
 
+// classifyOSC 判断一段 OSC 是否为本网关的命令标记。
+// 第二个返回值为 false 时，调用方应把原字节发给浏览器。
 func classifyOSC(payload []byte) (Piece, bool) {
 	const prefix = "7633;"
 	if !bytes.HasPrefix(payload, []byte(prefix)) {
@@ -155,6 +163,7 @@ func classifyOSC(payload []byte) (Piece, bool) {
 	return Piece{}, false
 }
 
+// decodeB64 解码命令文本。内容为空或不是合法 base64 时返回空字符串。
 func decodeB64(b []byte) string {
 	if len(b) == 0 {
 		return ""

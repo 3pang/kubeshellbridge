@@ -1,3 +1,5 @@
+// Package config 从环境变量读取网关配置。
+// 管理员口令只在审计库还没有用户时使用。之后以审计库中的记录为准。
 package config
 
 import (
@@ -8,22 +10,23 @@ import (
 	"time"
 )
 
-// Config is the process configuration. Admin credentials are read once to
-// bootstrap the first user; after that the database is the source of truth.
+// Config 是进程配置。
 type Config struct {
-	ListenAddr     string
-	DataDir        string
-	ClusterName    string
-	AdminUsername  string
-	AdminPassword  string
-	IdleTimeout    time.Duration
-	MaxLifetime    time.Duration
-	LoginTTL       time.Duration
-	CookieSecure   bool
-	ShellRC        string
-	AllowedOrigins []string
+	ListenAddr     string        // HTTP 监听地址，例如 :8080
+	DataDir        string        // 审计库和管理员主目录的父目录
+	ClusterName    string        // 写入审计记录的集群名
+	AdminUsername  string        // 首次启动时的管理员用户名
+	AdminPassword  string        // 首次启动时的管理员口令，明文只存在于环境变量中
+	IdleTimeout    time.Duration // 无键盘输入时，会话的最长保留时间
+	MaxLifetime    time.Duration // 会话的最长时长
+	LoginTTL       time.Duration // 登录 cookie 的有效时间
+	CookieSecure   bool          // 为 true 时，cookie 只在 HTTPS 下发送
+	ShellRC        string        // bash 的 --rcfile 路径
+	AllowedOrigins []string      // 允许的 WebSocket 来源。空表示只允许与请求主机相同的来源
 }
 
+// Load 读取环境变量并返回配置。
+// 时间值小于或等于 0 时，进程退出。
 func Load() Config {
 	cfg := Config{
 		ListenAddr:     getenv("LISTEN_ADDR", ":8080"),

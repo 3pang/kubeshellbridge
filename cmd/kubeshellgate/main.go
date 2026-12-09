@@ -1,3 +1,6 @@
+// 命令 kubeshellgate 启动网关进程。
+// 进程读取配置，打开审计库，创建首个管理员，然后提供 HTTP 服务。
+// 收到停止信号后，进程先结束全部会话，再关闭 HTTP 服务。
 package main
 
 import (
@@ -16,6 +19,7 @@ import (
 )
 
 func main() {
+	// 日志时间使用 UTC，与审计库中的时间一致。
 	log.SetFlags(log.LstdFlags | log.LUTC)
 	cfg := config.Load()
 	if cfg.AdminPassword == "changeme" {
@@ -52,6 +56,7 @@ func main() {
 		errCh <- httpSrv.ListenAndServe()
 	}()
 
+	// 先回收会话并落盘，再停止接受新请求。宽限时间是 15 秒。
 	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	select {

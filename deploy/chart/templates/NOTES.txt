@@ -5,7 +5,16 @@ The first boot creates the admin user from admin.username and admin.password.
 Later changes to that Secret do not replace an existing password.
 
 Open the UI with:
+{{- if eq .Values.service.type "NodePort" }}
+{{- if .Values.service.nodePort }}
+  http://<节点 IP>:{{ .Values.service.nodePort }}
+{{- else }}
+  kubectl -n {{ .Release.Namespace }} get svc {{ include "kubeshellgate.fullname" . }}
+  http://<节点 IP>:<NODE_PORT>
+{{- end }}
+{{- else }}
   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "kubeshellgate.fullname" . }} 8080:{{ .Values.service.port }}
   http://127.0.0.1:8080
+{{- end }}
 
 Behind HTTPS, set cookieSecure to true.
