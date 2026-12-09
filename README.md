@@ -286,13 +286,13 @@ Helm 另有可选的 Ingress。
 AMD64：
 
 ```bash
-docker build --build-arg TARGETARCH=amd64 -t 10.10.112.39:30080/library/kubeshellgate:1.0.0 .
+docker build --build-arg TARGETARCH=amd64 -t kubeshellgate:1.0.0 .
 ```
 
 ARM64：
 
 ```bash
-docker build --build-arg TARGETARCH=arm64 -t 10.10.112.39:30080/library/kubeshellgate:1.0.0 .
+docker build --build-arg TARGETARCH=arm64 -t kubeshellgate:1.0.0 .
 ```
 
 把镜像放入集群可以拉取的镜像仓库。
