@@ -263,6 +263,7 @@ bash 的工作目录是 `DATA_DIR/home/<管理员用户名>`。
 Helm 另有可选的 Ingress。
 `Dockerfile` 先编译网关二进制。
 `Dockerfile` 再放入指定版本的 `kubectl` 和 `helm`。
+这两个程序的架构由构建参数 `TARGETARCH` 决定，取值为 `amd64` 或 `arm64`。
 最终镜像基于 `debian:bookworm-slim`。
 镜像中的启动脚本路径是 `/opt/kubeshellgate/shell-integration.bash`。
 
@@ -277,10 +278,21 @@ Helm 另有可选的 Ingress。
 
 ## 4. 构建镜像
 
-在项目根目录执行：
+在项目根目录执行，并传入 `TARGETARCH`。
+经典 builder 不会自动填这个参数。
+参数为空时，`kubectl` 和 `helm` 的下载地址会返回 404。
+取值与构建机一致：AMD/Intel 用 `amd64`，ARM 用 `arm64`。
+
+AMD64：
 
 ```bash
-docker build -t 10.10.112.39:30080/library/kubeshellgate:1.0.0 .
+docker build --build-arg TARGETARCH=amd64 -t 10.10.112.39:30080/library/kubeshellgate:1.0.0 .
+```
+
+ARM64：
+
+```bash
+docker build --build-arg TARGETARCH=arm64 -t 10.10.112.39:30080/library/kubeshellgate:1.0.0 .
 ```
 
 把镜像放入集群可以拉取的镜像仓库。
