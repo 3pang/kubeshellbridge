@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kubeshellgate.fullname" . }}
+  labels:
+    {{- include "kubeshellgate.labels" . | nindent 4 }}
+data:
+  CLUSTER_NAME: {{ .Values.clusterName | quote }}
+  SESSION_IDLE_TIMEOUT: {{ .Values.idleTimeout | quote }}
+  SESSION_MAX_LIFETIME: {{ .Values.maxLifetime | quote }}
+  LOGIN_TTL: {{ .Values.loginTTL | quote }}
+  COOKIE_SECURE: {{ .Values.cookieSecure | quote }}
+  DATA_DIR: /data

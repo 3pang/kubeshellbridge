@@ -1,0 +1,6 @@
+apiVersion: v2
+name: kubeshellgate
+description: Browser terminal for kubectl and helm, with a per-command audit log
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

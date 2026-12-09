@@ -1,0 +1,10 @@
+.git
+node_modules
+data
+*.exe
+*.db
+deploy
+web/src
+package.json
+package-lock.json
+**/*_test.go

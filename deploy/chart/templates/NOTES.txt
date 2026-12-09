@@ -1,0 +1,11 @@
+KubeShellGate is installed in namespace {{ .Release.Namespace }}.
+
+The audit log is a SQLite file on the PVC. Keep replicaCount at 1.
+The first boot creates the admin user from admin.username and admin.password.
+Later changes to that Secret do not replace an existing password.
+
+Open the UI with:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "kubeshellgate.fullname" . }} 8080:{{ .Values.service.port }}
+  http://127.0.0.1:8080
+
+Behind HTTPS, set cookieSecure to true.

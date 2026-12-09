@@ -1,0 +1,6 @@
+node_modules/
+data/
+*.db
+*.exe
+/kubeshellgate
+/kubeshellgate.exe

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubeshellgate
+  namespace: kubeshellgate
+data:
+  CLUSTER_NAME: in-cluster
+  SESSION_IDLE_TIMEOUT: 30m
+  SESSION_MAX_LIFETIME: 8h
+  LOGIN_TTL: 12h
+  COOKIE_SECURE: "false"
+  DATA_DIR: /data

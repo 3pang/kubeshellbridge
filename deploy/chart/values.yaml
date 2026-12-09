@@ -1,0 +1,42 @@
+# helm upgrade --install kubeshellgate ./deploy/chart --namespace kubeshellgate --create-namespace
+# SQLite 在 PVC 上，副本必须是 1。
+# 第一次启动用 admin.username / admin.password 创建管理员，之后改 Secret 不会覆盖已有口令。
+
+replicaCount: 1
+
+image:
+  repository: kubeshellgate
+  tag: latest
+  pullPolicy: IfNotPresent
+
+clusterName: in-cluster
+idleTimeout: 30m
+maxLifetime: 8h
+loginTTL: 12h
+cookieSecure: false
+
+admin:
+  username: admin
+  password: changeme
+
+persistence:
+  size: 10Gi
+  storageClass: ""
+
+service:
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  host: kubeshellgate.example.com
+  path: /
+  annotations: {}
+  tls: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 1Gi
